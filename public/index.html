@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GU-2 playground</title>
+<style>
+:root{--bg:#0e141c;--panel:#16202d;--text:#e8eef5;--muted:#93a5b8;--border:#263646;--accent:#5b9bff;--bad:#ff8a7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+header h1{font-size:19px;margin:0}header p{margin:0;color:var(--muted)}
+header .spacer{flex:1}
+button,select{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:0;height:calc(100vh - 65px)}
+@media(max-width:820px){main{grid-template-columns:1fr;height:auto}textarea{min-height:300px}iframe{min-height:420px}}
+.pane{display:flex;flex-direction:column;min-height:0}
+.pane+.pane{border-left:1px solid var(--border)}
+textarea{flex:1;background:var(--panel);color:var(--text);border:0;padding:16px;font:14px/1.6 ui-monospace,Consolas,monospace;resize:none;outline:none}
+iframe{flex:1;border:0;background:#fff;width:100%}
+#status{padding:9px 16px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;white-space:pre-wrap}
+#status.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>GU-2</h1><p>Generative UI in a compact DSL — type on the left, see the interface on the right.</p>
+  <span class="spacer"></span>
+  <select id="examples" aria-label="Examples">
+    <option value="dashboard">Dashboard</option>
+    <option value="form">Signup form</option>
+    <option value="report">Report</option>
+  </select>
+  <button id="copyPrompt" type="button">Copy model prompt</button>
+  <button id="download" type="button">Download HTML</button>
+</header>
+<main>
+  <section class="pane">
+    <textarea id="src" spellcheck="false" aria-label="GU-2 source"></textarea>
+    <div id="status"></div>
+  </section>
+  <section class="pane"><iframe id="preview" title="Preview" sandbox="allow-forms"></iframe></section>
+</main>
+<script src="/gu2.js"></script>
+<script>
+const EXAMPLES = {
+dashboard: `page title="Weekly sales" subtitle="Updated just now"
+  row
+    stat label="Revenue" value="$12.4k" delta="+8%"
+    stat label="Orders" value="342" delta="-2%"
+    stat label="Refunds" value="6" delta="-40%"
+  card title="Orders by day"
+    chart type=bar data="Mon:42,Tue:55,Wed:48,Thu:71,Fri:66,Sat:30,Sun:25"
+  card title="Top products"
+    table cols="Product,Units,Revenue" rows="Keyboard|120|$4,800;Mouse|98|$2,450;Monitor|41|$6,150"`,
+form: `page title="Create your account"
+  form action="signup" title="Sign up"
+    input name="name" label="Full name" required=true
+    input name="email" label="Email" type=email required=true placeholder="you@example.com"
+    select name="plan" label="Plan" options="Free,Pro,Team"
+    textarea name="notes" label="Anything we should know?" rows=3
+    checkbox name="news" label="Email me product news" checked=true
+    button label="Create account"`,
+report: `page title="Project status"
+  alert text="Two tasks are blocked on review." tone=warn
+  card title="Progress"
+    progress label="Backend" value=82
+    progress label="Frontend" value=64
+    progress label="Docs" value=30
+  card title="Next steps"
+    list ordered=true items="Ship the API freeze;Review blocked pull requests;Write the migration guide"
+  row
+    badge text="On track" tone=good
+    badge text="Needs review" tone=warn`
+};
+const src = document.getElementById('src');
+const preview = document.getElementById('preview');
+const status = document.getElementById('status');
+let lastHtml = '';
+function update() {
+  const { html, errors } = GU2.render(src.value);
+  const size = GU2.sizeReport(src.value);
+  if (errors.length) {
+    status.className = 'err';
+    status.textContent = errors.map(e => 'line ' + e.line + ': ' + e.message).join('\n');
+    return;
+  }
+  lastHtml = html;
+  preview.srcdoc = html;
+  status.className = '';
+  status.textContent = 'Valid · ' + size.dslChars + ' chars DSL vs ' + size.jsonChars +
+    ' chars JSON (' + size.savingPct + '% smaller, chars/4 token estimate)';
+}
+src.addEventListener('input', update);
+document.getElementById('examples').addEventListener('change', e => { src.value = EXAMPLES[e.target.value]; update(); });
+document.getElementById('copyPrompt').addEventListener('click', async e => {
+  await navigator.clipboard.writeText(GU2.prompt());
+  e.target.textContent = 'Copied';
+  setTimeout(() => e.target.textContent = 'Copy model prompt', 1500);
+});
+document.getElementById('download').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastHtml], { type: 'text/html' }));
+  a.download = 'gu2-page.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+src.value = EXAMPLES.dashboard;
+update();
+</script>
+</body>
+</html>
