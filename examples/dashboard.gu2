@@ -1,0 +1,9 @@
+page title="Weekly sales" subtitle="Updated just now"
+  row
+    stat label="Revenue" value="$12.4k" delta="+8%"
+    stat label="Orders" value="342" delta="-2%"
+    stat label="Refunds" value="6" delta="-40%"
+  card title="Orders by day"
+    chart type=bar data="Mon:42,Tue:55,Wed:48,Thu:71,Fri:66,Sat:30,Sun:25"
+  card title="Top products"
+    table cols="Product,Units,Revenue" rows="Keyboard|120|$4,800;Mouse|98|$2,450;Monitor|41|$6,150"

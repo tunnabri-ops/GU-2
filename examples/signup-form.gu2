@@ -1,0 +1,8 @@
+page title="Create your account"
+  form action="signup" title="Sign up"
+    input name="name" label="Full name" required=true
+    input name="email" label="Email" type=email required=true placeholder="you@example.com"
+    select name="plan" label="Plan" options="Free,Pro,Team"
+    textarea name="notes" label="Anything we should know?" rows=3
+    checkbox name="news" label="Email me product news" checked=true
+    button label="Create account"

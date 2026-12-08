@@ -1,0 +1,11 @@
+page title="Project status"
+  alert text="Two tasks are blocked on review." tone=warn
+  card title="Progress"
+    progress label="Backend" value=82
+    progress label="Frontend" value=64
+    progress label="Docs" value=30
+  card title="Next steps"
+    list ordered=true items="Ship the API freeze;Review blocked pull requests;Write the migration guide"
+  row
+    badge text="On track" tone=good
+    badge text="Needs review" tone=warn
